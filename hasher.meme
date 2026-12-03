@@ -74,8 +74,9 @@ function compute_source_hash(source_text: String) -> String:
     define has_top: Bool as false
 
     define test_names: List<String> as empty List<String>
-    define test_contents: Map<String, String> as empty Map<String, String>
-    define curr_test: String as ""
+    define block_names: List<String> as empty List<String>
+    define block_texts: List<String> as empty List<String>
+    define curr_block_idx: Int as -1
     define in_test: Bool as false
     define has_tests: Bool as false
 
@@ -84,8 +85,10 @@ function compute_source_hash(source_text: String) -> String:
         if m is not nothing:
             set has_tests to true
             set in_test to true
-            set curr_test to value of m
-            set test_contents[curr_test] to raw_line
+            define curr_test: String as value of m
+            append curr_test to block_names
+            append raw_line to block_texts
+            set curr_block_idx to (length of block_texts) - 1
             define already_seen: Bool as false
             for each existing_name in test_names:
                 if existing_name == curr_test:
@@ -96,11 +99,11 @@ function compute_source_hash(source_text: String) -> String:
 
         if in_test:
             if (raw_line starts with " ") or (raw_line starts with "\t") or (length of string trim raw_line == 0):
-                set test_contents[curr_test] to test_contents[curr_test] + "\n" + raw_line
+                set block_texts[curr_block_idx] to block_texts[curr_block_idx] + "\n" + raw_line
                 continue
             else:
                 set in_test to false
-                set curr_test to ""
+                set curr_block_idx to -1
 
         if not has_top:
             set top_content to raw_line
@@ -118,9 +121,11 @@ function compute_source_hash(source_text: String) -> String:
 
         sort test_names ascending
         for each name in test_names:
-            define b_content: String as rstrip_newlines(test_contents[name])
-            if length of string b_content > 0:
-                append b_content to parts
+            for bi from 0 to (length of block_names) - 1:
+                if block_names[bi] == name:
+                    define b_content: String as rstrip_newlines(block_texts[bi])
+                    if length of string b_content > 0:
+                        append b_content to parts
 
         define reconstructed: String as join parts with "\n\n"
         set normalized to rstrip_newlines(reconstructed)

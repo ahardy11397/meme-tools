@@ -16,14 +16,16 @@ test multi_file_all_fresh_aggregate_test:
     define hash1: String as compute_source_hash(code1)
     define hash2: String as compute_source_hash(code2)
 
-    define entries1: Map<String, LockEntry> as empty Map<String, LockEntry>
-    set entries1["tests/tmp/mf1.meme"] to LockEntry(source_sha256=hash1, provider="heuristic", canonical_meme=code1)
-    define lf1: LockFile as LockFile(lockfile_version=1, entries=entries1)
+    define empty_ir: IRStub as IRStub(module_files=nothing)
+
+    define entries1: Map<String, LockEntryFull> as empty Map<String, LockEntryFull>
+    set entries1["tests/tmp/mf1.meme"] to LockEntryFull(source_sha256=hash1, provider="heuristic", canonical_meme=optional code1, pending_ambiguities=nothing, ir=optional empty_ir, module_files=nothing)
+    define lf1: LockFileFull as LockFileFull(lockfile_version=1, entries=entries1)
     write lf1 as json to file f1_lock
 
-    define entries2: Map<String, LockEntry> as empty Map<String, LockEntry>
-    set entries2["tests/tmp/mf2.meme"] to LockEntry(source_sha256=hash2, provider="heuristic", canonical_meme=code2)
-    define lf2: LockFile as LockFile(lockfile_version=1, entries=entries2)
+    define entries2: Map<String, LockEntryFull> as empty Map<String, LockEntryFull>
+    set entries2["tests/tmp/mf2.meme"] to LockEntryFull(source_sha256=hash2, provider="heuristic", canonical_meme=optional code2, pending_ambiguities=nothing, ir=optional empty_ir, module_files=nothing)
+    define lf2: LockFileFull as LockFileFull(lockfile_version=1, entries=entries2)
     write lf2 as json to file f2_lock
 
     define r1: CheckResult as check_file(f1_src)
@@ -68,19 +70,21 @@ test multi_file_mixed_verdicts_aggregate_test:
     define hash2: String as compute_source_hash(code2_orig)
     define hash3: String as compute_source_hash(code3_orig)
 
-    define entries1: Map<String, LockEntry> as empty Map<String, LockEntry>
-    set entries1["tests/tmp/mix1.meme"] to LockEntry(source_sha256=hash1, provider="heuristic", canonical_meme=code1)
-    define lf1: LockFile as LockFile(lockfile_version=1, entries=entries1)
+    define empty_ir: IRStub as IRStub(module_files=nothing)
+
+    define entries1: Map<String, LockEntryFull> as empty Map<String, LockEntryFull>
+    set entries1["tests/tmp/mix1.meme"] to LockEntryFull(source_sha256=hash1, provider="heuristic", canonical_meme=optional code1, pending_ambiguities=nothing, ir=optional empty_ir, module_files=nothing)
+    define lf1: LockFileFull as LockFileFull(lockfile_version=1, entries=entries1)
     write lf1 as json to file f1_lock
 
-    define entries2: Map<String, LockEntry> as empty Map<String, LockEntry>
-    set entries2["tests/tmp/mix2.meme"] to LockEntry(source_sha256=hash2, provider="heuristic", canonical_meme=code2_orig)
-    define lf2: LockFile as LockFile(lockfile_version=1, entries=entries2)
+    define entries2: Map<String, LockEntryFull> as empty Map<String, LockEntryFull>
+    set entries2["tests/tmp/mix2.meme"] to LockEntryFull(source_sha256=hash2, provider="heuristic", canonical_meme=optional code2_orig, pending_ambiguities=nothing, ir=optional empty_ir, module_files=nothing)
+    define lf2: LockFileFull as LockFileFull(lockfile_version=1, entries=entries2)
     write lf2 as json to file f2_lock
 
-    define entries3: Map<String, LockEntry> as empty Map<String, LockEntry>
-    set entries3["tests/tmp/mix3.meme"] to LockEntry(source_sha256=hash3, provider="heuristic", canonical_meme=code3_orig)
-    define lf3: LockFile as LockFile(lockfile_version=1, entries=entries3)
+    define entries3: Map<String, LockEntryFull> as empty Map<String, LockEntryFull>
+    set entries3["tests/tmp/mix3.meme"] to LockEntryFull(source_sha256=hash3, provider="heuristic", canonical_meme=optional code3_orig, pending_ambiguities=nothing, ir=optional empty_ir, module_files=nothing)
+    define lf3: LockFileFull as LockFileFull(lockfile_version=1, entries=entries3)
     write lf3 as json to file f3_lock
 
     define r1: CheckResult as check_file(f1_src)

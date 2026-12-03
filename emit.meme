@@ -37,7 +37,9 @@ function get_expr_prec(node: Node) -> Int:
         return 6
     return 7
 
-function emit_expr(node: Node) -> String:
+function emit_expr_depth(node: Node, depth: Int) -> String:
+    if depth > 128:
+        return "<max depth>"
     if node.kind == "int" or node.kind == "float" or node.kind == "string" or node.kind == "identifier":
         return node.value
 
@@ -52,20 +54,20 @@ function emit_expr(node: Node) -> String:
     if node.kind == "list":
         define elem_strs: List<String> as empty List<String>
         for each elem in node.children:
-            append emit_expr(elem) to elem_strs
+            append emit_expr_depth(elem, depth + 1) to elem_strs
         return "[" + join elem_strs with ", " + "]"
 
     if node.kind == "index":
         define base: Node as value of node.child
-        define b_str: String as emit_expr(base)
+        define b_str: String as emit_expr_depth(base, depth + 1)
         if get_expr_prec(base) < 7:
             set b_str to "(" + b_str + ")"
-        define idx_str: String as emit_expr(node.children[0])
+        define idx_str: String as emit_expr_depth(node.children[0], depth + 1)
         return b_str + "[" + idx_str + "]"
 
     if node.kind == "field_access":
         define base: Node as value of node.child
-        define b_str: String as emit_expr(base)
+        define b_str: String as emit_expr_depth(base, depth + 1)
         if get_expr_prec(base) < 7:
             set b_str to "(" + b_str + ")"
         return b_str + "." + node.value
@@ -73,7 +75,7 @@ function emit_expr(node: Node) -> String:
     if node.kind == "call":
         define arg_strs: List<String> as empty List<String>
         for each arg in node.children:
-            append emit_expr(arg) to arg_strs
+            append emit_expr_depth(arg, depth + 1) to arg_strs
         return node.value + "(" + join arg_strs with ", " + ")"
 
     if node.kind == "record_init":
@@ -82,16 +84,16 @@ function emit_expr(node: Node) -> String:
             if item.kind == "field_init":
                 define val_str: String as ""
                 if item.child is not nothing:
-                    set val_str to emit_expr(value of item.child)
+                    set val_str to emit_expr_depth(value of item.child, depth + 1)
                 define pair_str: String as item.value + "=" + val_str
                 append pair_str to init_strs
             else:
-                append emit_expr(item) to init_strs
+                append emit_expr_depth(item, depth + 1) to init_strs
         return node.value + "(" + join init_strs with ", " + ")"
 
     if node.kind == "unary_op":
         define ch: Node as value of node.child
-        define ch_str: String as emit_expr(ch)
+        define ch_str: String as emit_expr_depth(ch, depth + 1)
         if node.value == "-":
             if get_expr_prec(ch) < 6:
                 return "-(" + ch_str + ")"
@@ -104,21 +106,21 @@ function emit_expr(node: Node) -> String:
 
     if node.kind == "optional":
         define ch: Node as value of node.child
-        define ch_str: String as emit_expr(ch)
+        define ch_str: String as emit_expr_depth(ch, depth + 1)
         if get_expr_prec(ch) < 6:
             return "optional (" + ch_str + ")"
         return "optional " + ch_str
 
     if node.kind == "value_of":
         define ch: Node as value of node.child
-        define ch_str: String as emit_expr(ch)
+        define ch_str: String as emit_expr_depth(ch, depth + 1)
         if get_expr_prec(ch) < 6:
             return "value of (" + ch_str + ")"
         return "value of " + ch_str
 
     if node.kind == "text_of":
         define ch: Node as value of node.child
-        define ch_str: String as emit_expr(ch)
+        define ch_str: String as emit_expr_depth(ch, depth + 1)
         if get_expr_prec(ch) < 6:
             return "text of (" + ch_str + ")"
         return "text of " + ch_str
@@ -126,14 +128,14 @@ function emit_expr(node: Node) -> String:
     if node.kind == "is_digit" or node.kind == "is_letter" or node.kind == "is_upper" or node.kind == "is_lower":
         define sub: String as slice node.kind from 3 to length of string node.kind
         define ch: Node as value of node.child
-        define ch_str: String as emit_expr(ch)
+        define ch_str: String as emit_expr_depth(ch, depth + 1)
         if get_expr_prec(ch) < 6:
             return "is " + sub + " (" + ch_str + ")"
         return "is " + sub + " " + ch_str
 
     if node.kind == "comparison":
         define ch: Node as value of node.child
-        define ch_str: String as emit_expr(ch)
+        define ch_str: String as emit_expr_depth(ch, depth + 1)
         if get_expr_prec(ch) < 3:
             set ch_str to "(" + ch_str + ")"
         return ch_str + " " + node.value
@@ -144,8 +146,8 @@ function emit_expr(node: Node) -> String:
         define rhs: Node as node.children[1]
         define l_prec: Int as get_expr_prec(lhs)
         define r_prec: Int as get_expr_prec(rhs)
-        define l_str: String as emit_expr(lhs)
-        define r_str: String as emit_expr(rhs)
+        define l_str: String as emit_expr_depth(lhs, depth + 1)
+        define r_str: String as emit_expr_depth(rhs, depth + 1)
         if l_prec < p:
             set l_str to "(" + l_str + ")"
         if r_prec <= p:
@@ -159,82 +161,85 @@ function emit_expr(node: Node) -> String:
             return node.value
         if node.value == "length":
             define ch: Node as value of node.child
-            define ch_str: String as emit_expr(ch)
+            define ch_str: String as emit_expr_depth(ch, depth + 1)
             if get_expr_prec(ch) < 6:
                 return "length of (" + ch_str + ")"
             return "length of " + ch_str
         if node.value == "argument":
             define ch: Node as value of node.child
-            define ch_str: String as emit_expr(ch)
+            define ch_str: String as emit_expr_depth(ch, depth + 1)
             if get_expr_prec(ch) < 6:
                 return "argument (" + ch_str + ")"
             return "argument " + ch_str
         if node.value == "sha256":
             define ch: Node as value of node.child
-            define ch_str: String as emit_expr(ch)
+            define ch_str: String as emit_expr_depth(ch, depth + 1)
             if get_expr_prec(ch) < 6:
                 return "sha256 of (" + ch_str + ")"
             return "sha256 of " + ch_str
         if node.value == "read_file":
             define ch: Node as value of node.child
-            define ch_str: String as emit_expr(ch)
+            define ch_str: String as emit_expr_depth(ch, depth + 1)
             if get_expr_prec(ch) < 6:
                 return "read string from file (" + ch_str + ")"
             return "read string from file " + ch_str
         if node.value == "file_exists":
             define ch: Node as value of node.child
-            define ch_str: String as emit_expr(ch)
+            define ch_str: String as emit_expr_depth(ch, depth + 1)
             if get_expr_prec(ch) < 6:
                 return "file exists (" + ch_str + ")"
             return "file exists " + ch_str
         if node.value == "char_at":
-            define i_str: String as emit_expr(node.children[0])
+            define i_str: String as emit_expr_depth(node.children[0], depth + 1)
             define s_node: Node as node.children[1]
-            define s_str: String as emit_expr(s_node)
+            define s_str: String as emit_expr_depth(s_node, depth + 1)
             if get_expr_prec(s_node) < 7:
                 set s_str to "(" + s_str + ")"
             return "char at " + i_str + " of " + s_str
         if node.value == "slice":
-            define s_str: String as emit_expr(node.children[0])
-            define a_str: String as emit_expr(node.children[1])
+            define s_str: String as emit_expr_depth(node.children[0], depth + 1)
+            define a_str: String as emit_expr_depth(node.children[1], depth + 1)
             define b_node: Node as node.children[2]
-            define b_str: String as emit_expr(b_node)
+            define b_str: String as emit_expr_depth(b_node, depth + 1)
             if get_expr_prec(b_node) < 7:
                 set b_str to "(" + b_str + ")"
             return "slice " + s_str + " from " + a_str + " to " + b_str
         if node.value == "index_of":
-            define x_str: String as emit_expr(node.children[0])
+            define x_str: String as emit_expr_depth(node.children[0], depth + 1)
             define s_node: Node as node.children[1]
-            define s_str: String as emit_expr(s_node)
+            define s_str: String as emit_expr_depth(s_node, depth + 1)
             if get_expr_prec(s_node) < 7:
                 set s_str to "(" + s_str + ")"
             return "index of " + x_str + " in " + s_str
         if starts_with(node.value, "read_json_record: "):
             define rec_name: String as slice node.value from 18 to length of string node.value
-            define p_str: String as emit_expr(node.children[0])
+            define p_str: String as emit_expr_depth(node.children[0], depth + 1)
             define d_node: Node as node.children[1]
-            define d_str: String as emit_expr(d_node)
+            define d_str: String as emit_expr_depth(d_node, depth + 1)
             if get_expr_prec(d_node) < 7:
                 set d_str to "(" + d_str + ")"
             return "read json record " + rec_name + " from file " + p_str + " or else " + d_str
         if starts_with(node.value, "read_json_records: "):
             define rec_name: String as slice node.value from 19 to length of string node.value
-            define p_str: String as emit_expr(node.children[0])
+            define p_str: String as emit_expr_depth(node.children[0], depth + 1)
             define d_node: Node as node.children[1]
-            define d_str: String as emit_expr(d_node)
+            define d_str: String as emit_expr_depth(d_node, depth + 1)
             if get_expr_prec(d_node) < 7:
                 set d_str to "(" + d_str + ")"
             return "read json records " + rec_name + " from file " + p_str + " or else " + d_str
         if starts_with(node.value, "read_json_file: "):
             define t_str: String as slice node.value from 16 to length of string node.value
-            define p_str: String as emit_expr(node.children[0])
+            define p_str: String as emit_expr_depth(node.children[0], depth + 1)
             define d_node: Node as node.children[1]
-            define d_str: String as emit_expr(d_node)
+            define d_str: String as emit_expr_depth(d_node, depth + 1)
             if get_expr_prec(d_node) < 7:
                 set d_str to "(" + d_str + ")"
             return "read json file " + p_str + " as " + t_str + " or else " + d_str
 
     return node.value
+
+function emit_expr(node: Node) -> String:
+    return emit_expr_depth(node, 0)
 
 function emit_block(nodes: List<Node>, level: Int) -> List<String>:
     define lines: List<String> as empty List<String>
